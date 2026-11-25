@@ -175,6 +175,8 @@ class ReActAgent:
         self.demo = demo
         self.seen_calls: set[str] = set()
         self.trace: list[StepRecord] = []
+        # Conversation history is kept across run() calls so follow-up turns have context.
+        self.messages: list[dict[str, Any]] = [{"role": "system", "content": STATIC_SYSTEM_PROMPT}]
 
         if not demo:
             try:
@@ -251,10 +253,8 @@ class ReActAgent:
         return script[step]
 
     def run(self, user_query: str) -> str:
-        messages: list[dict[str, Any]] = [
-            {"role": "system", "content": STATIC_SYSTEM_PROMPT},
-            {"role": "user", "content": user_query},
-        ]
+        messages = self.messages
+        messages.append({"role": "user", "content": user_query})
 
         print("\n=== ReAct Agent Execution Trace ===")
         print(f"Mode : {'DEMO (offline simulation)' if self.demo else f'LIVE NVIDIA NIM ({self.model})'}")
@@ -303,6 +303,7 @@ class ReActAgent:
 
             if not msg.tool_calls:
                 self.trace.append(StepRecord(step=step, thought=thought, latency_ms=latency_ms))
+                messages.append({"role": "assistant", "content": thought})
                 print(f"[Step {step}] Final Answer ({latency_ms:.0f} ms):\n{thought}\n")
                 return thought
 
@@ -352,6 +353,19 @@ def main() -> None:
     )
     agent = ReActAgent(max_iterations=6, demo=args.demo)
     agent.run(query)
+    if args.demo:
+        return
+
+    print("(Type a follow-up, or press Enter / type 'exit' to quit.)")
+    while True:
+        try:
+            follow_up = input("\nYou: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if follow_up.lower() in {"", "exit", "quit"}:
+            break
+        agent.run(follow_up)
 
 
 if __name__ == "__main__":

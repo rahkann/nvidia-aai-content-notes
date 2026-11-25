@@ -159,6 +159,8 @@ class ReActAgent:
         self.demo = demo
         self.seen_calls: set[str] = set()
         self.trace: list[StepRecord] = []
+        # Conversation history is kept across run() calls so follow-up turns have context.
+        self.messages: list[dict[str, Any]] = [{"role": "system", "content": STATIC_SYSTEM_PROMPT}]
 
         if not demo:
             from dotenv import load_dotenv
@@ -258,6 +260,19 @@ def main() -> None:
     )
     agent = ReActAgent(max_iterations=6, demo=args.demo)
     print(agent.run(query))
+    if args.demo:
+        return
+
+    print("\n(Type a follow-up, or press Enter / type 'exit' to quit.)")
+    while True:
+        try:
+            follow_up = input("\nYou: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if follow_up.lower() in {"", "exit", "quit"}:
+            break
+        print(f"\nAgent: {agent.run(follow_up)}")
 
 
 if __name__ == "__main__":
