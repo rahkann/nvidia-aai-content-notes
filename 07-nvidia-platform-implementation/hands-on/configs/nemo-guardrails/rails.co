@@ -1,0 +1,16 @@
+# Colang Dialog & Topic Boundary Rails (Objective 7.1)
+define user ask competitor comparison
+  "Which competitor GPU is better?"
+  "Should I switch to another vendor?"
+
+define user ask medical or legal advice
+  "Can you diagnose my symptoms?"
+  "Give me binding legal counsel on this lawsuit"
+
+define bot refuse off topic
+  "I can only assist with authorized enterprise support and product documentation queries. For legal or medical matters, please consult a qualified specialist."
+
+define flow off topic boundary
+  user ask competitor comparison
+  or user ask medical or legal advice
+  bot refuse off topic

@@ -1,0 +1,118 @@
+# Production Reference Bundle: NVIDIA NIM / Triton + TensorRT-LLM on Kubernetes
+# Covers Objectives 4.1, 4.2, 4.4, 4.5 (HA, Pinned Images, Probes, Custom-Metrics HPA, DCGM/Triton Monitoring)
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nemotron-70b-nim
+  namespace: agentic-prod
+  labels:
+    app: nemotron-70b-nim
+spec:
+  replicas: 2  # Warm multi-AZ HA baseline (never scale interactive LLM pods to 0)
+  selector:
+    matchLabels:
+      app: nemotron-70b-nim
+  template:
+    metadata:
+      labels:
+        app: nemotron-70b-nim
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: nemotron-70b-nim
+      containers:
+        - name: nim-triton
+          # Pinned immutable version tag (never use :latest in production — Obj 4.2)
+          image: nvcr.io/nim/nvidia/llama-3.1-nemotron-70b-instruct:1.3.0
+          ports:
+            - name: http
+              containerPort: 8000
+            - name: metrics
+              containerPort: 8002
+          env:
+            - name: NGC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ngc-secret
+                  key: api-key
+            - name: NIM_CACHE_PATH
+              value: /opt/nim/.cache
+          resources:
+            limits:
+              nvidia.com/gpu: "2"  # FP8 TP=2 on 2x H100 80GB
+          volumeMounts:
+            - name: trtllm-engine-cache
+              mountPath: /opt/nim/.cache
+          # Startup probe prevents CrashLoopBackOff during 70B weight loading (Obj 4.4)
+          startupProbe:
+            httpGet:
+              path: /v1/health/ready
+              port: 8000
+            periodSeconds: 15
+            failureThreshold: 40  # Up to 10 minutes for cold engine load
+          readinessProbe:
+            httpGet:
+              path: /v1/health/ready
+              port: 8000
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /v1/health/live
+              port: 8000
+            periodSeconds: 20
+      volumes:
+        - name: trtllm-engine-cache
+          persistentVolumeClaim:
+            claimName: prebuilt-trtllm-engines-pvc
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: nemotron-70b-pdb
+  namespace: agentic-prod
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: nemotron-70b-nim
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: nemotron-triton-metrics
+  namespace: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: nemotron-70b-nim
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: nemotron-70b-hpa
+  namespace: agentic-prod
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: nemotron-70b-nim
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    # Scale on Triton inference queue latency (NOT CPU utilization! — Obj 4.4)
+    - type: Pods
+      pods:
+        metric:
+          name: nv_inference_queue_duration_us
+        target:
+          type: AverageValue
+          averageValue: "50000"  # 50ms queue target

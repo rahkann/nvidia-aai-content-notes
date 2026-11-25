@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment & secrets
+.env
+.env.local
+*.key
+*.pem
+
+# Notebooks & data caches
+.ipynb_checkpoints/
+*.db
+*.sqlite3
+.chroma/
+.qdrant/
+milvus_data/
+logs/
+traces/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

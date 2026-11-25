@@ -1,0 +1,30 @@
+# NVIDIA NeMo Guardrails Configuration (Objectives 7.1, 7.2)
+models:
+  - type: main
+    engine: nvidia_ai_endpoints
+    model: nvidia/llama-3.1-nemotron-70b-instruct
+
+  - type: content_safety
+    engine: nvidia_ai_endpoints
+    model: nvidia/llama-3.1-nemoguard-8b-content-safety
+
+rails:
+  input:
+    flows:
+      - check jailbreak
+      - content safety check input $model=content_safety
+      - mask sensitive data on input
+
+  retrieval:
+    flows:
+      - check retrieval injection
+
+  execution:
+    flows:
+      - validate tool authorization
+
+  output:
+    flows:
+      - content safety check output $model=content_safety
+      - self check facts
+      - mask sensitive data on output
