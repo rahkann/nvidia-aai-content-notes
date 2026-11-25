@@ -41,6 +41,6 @@ uv run python 01-agent-architecture-and-design/hands-on/lab-01-react-from-scratc
 ---
 
 ## Stretch Goals (After Passing All Tests)
-1. **Live NIM Test**: Set `NVIDIA_API_KEY` in `.env` and run against `nvidia/llama-3.1-nemotron-70b-instruct`.
+1. **Live NIM Test**: Set `NVIDIA_API_KEY` in `.env` and run against `nvidia/nemotron-3.5-lightning-30b-a3b`.
 2. **Tool Timeout Guard**: Wrap tool execution with a timeout so a hung external API returns a structured timeout observation instead of blocking forever.
 3. **Human Confirmation Gate (`1.1`)**: Add a `submit_replacement_order(order_id)` tool that pauses for explicit `y/n` user confirmation before executing.

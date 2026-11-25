@@ -60,7 +60,7 @@ Each domain folder (`01-*` through `10-*`) follows a uniform structure:
 
 This repo uses [`uv`](https://docs.astral.sh/uv/) for fast, reproducible Python environments and NVIDIA's hosted **NIM API** (`build.nvidia.com`).
 
-1. **Get a free NVIDIA API key** from [build.nvidia.com](https://build.nvidia.com/) (click any NIM model such as `nvidia/llama-3.1-nemotron-70b-instruct` → *Get API Key*).
+1. **Get a free NVIDIA API key** from [build.nvidia.com](https://build.nvidia.com/) (click any NIM model such as `nvidia/nemotron-3.5-lightning-30b-a3b` → *Get API Key*).
 2. **Configure environment variables**:
    ```bash
    cp .env.example .env

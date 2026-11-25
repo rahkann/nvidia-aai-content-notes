@@ -191,7 +191,7 @@ class ReActAgent:
                 raise RuntimeError(
                     "Set NVIDIA_API_KEY in .env (from build.nvidia.com) or run with `--demo`."
                 )
-            self.model = os.getenv("NVIDIA_LLM_MODEL", "nvidia/llama-3.1-nemotron-70b-instruct")
+            self.model = os.getenv("NVIDIA_LLM_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
             self.client = OpenAI(
                 base_url=os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1"),
                 api_key=api_key,
