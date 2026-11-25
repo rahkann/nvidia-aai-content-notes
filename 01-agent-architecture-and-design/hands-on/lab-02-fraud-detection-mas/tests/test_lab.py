@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 def _import_target_dir():
@@ -18,9 +19,44 @@ def _import_target_dir():
 
 _import_target_dir()
 import knowledge_graph  # noqa: E402
+import llm_router  # noqa: E402
 import memory  # noqa: E402
 import models  # noqa: E402
 import run_fraud_mas  # noqa: E402
+
+
+class TestDynamicNIMRouter(unittest.TestCase):
+    def test_dotenv_models_are_loaded_before_selection(self) -> None:
+        def load_test_env() -> None:
+            os.environ["NVIDIA_API_KEY"] = "test-key"
+            os.environ["NVIDIA_FAST_MODEL"] = "test/fast"
+            os.environ["NVIDIA_LLM_MODEL"] = "test/deep"
+
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch("dotenv.load_dotenv", side_effect=load_test_env),
+            patch("openai.OpenAI") as client,
+        ):
+            router = llm_router.DynamicNIMRouter()
+            completion = client.return_value.chat.completions.create
+            completion.return_value.choices[0].message.content = "Explanation"
+            model, text = router.complete("fast", "System", "User", "Fallback")
+            self.assertEqual(model, "test/fast")
+            self.assertEqual(text, "Explanation")
+            self.assertEqual(router.deep_model, "test/deep")
+            self.assertEqual(
+                completion.call_args.kwargs["model"],
+                "test/fast",
+            )
+
+    def test_demo_does_not_load_dotenv_or_create_client(self) -> None:
+        with patch("dotenv.load_dotenv") as load_env, patch("openai.OpenAI") as client:
+            router = llm_router.DynamicNIMRouter(demo=True)
+            model, text = router.complete("fast", "System", "User", "Offline explanation")
+            self.assertEqual(model, f"{router.fast_model} [demo]")
+            self.assertEqual(text, "Offline explanation")
+            load_env.assert_not_called()
+            client.assert_not_called()
 
 
 class TestLab02FraudMAS(unittest.TestCase):

@@ -2,7 +2,7 @@
 Lab 02 — Dynamic Model Router (NVIDIA AI-Q Pattern)
 Covers Objective 1.8 (Adaptability & Scalability via Dynamic Model Routing).
 
-Routes lightweight steps (extraction/formatting) to a fast 8B NIM and
+Routes lightweight steps (extraction/formatting) to Nemotron 3.5 Bolt E4B and
 complex reasoning steps (risk synthesis / compliance explanation) to Nemotron-70B NIM.
 """
 
@@ -13,16 +13,19 @@ import os
 
 class DynamicNIMRouter:
     def __init__(self, demo: bool = False) -> None:
+        if not demo:
+            from dotenv import load_dotenv
+
+            load_dotenv()
+
         self.demo = demo
-        self.fast_model = os.getenv("NVIDIA_FAST_MODEL", "meta/llama-3.1-8b-instruct")
+        self.fast_model = os.getenv("NVIDIA_FAST_MODEL", "nvidia/nemotron-3.5-bolt-e4b")
         self.deep_model = os.getenv("NVIDIA_LLM_MODEL", "nvidia/llama-3.1-nemotron-70b-instruct")
         self.client = None
 
         if not demo:
-            from dotenv import load_dotenv
             from openai import OpenAI
 
-            load_dotenv()
             api_key = os.getenv("NVIDIA_API_KEY")
             if not api_key or api_key == "nvapi-your-key-here":
                 raise RuntimeError(
