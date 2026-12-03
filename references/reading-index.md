@@ -28,6 +28,9 @@ Complete catalog of all hyperlinks extracted directly from `nvt-study-guide-new-
 **Suggested Readings**
 1. [Optimization — NVIDIA Triton Inference Server](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/optimization.html)
 2. [NVIDIA Agent Intelligence Toolkit Overview (1.1.0)](https://docs.nvidia.com/aiqtoolkit/latest/index.html)
+2A. [NVIDIA NeMo Fabric Overview](https://docs.nvidia.com/nemo/fabric/latest/about-nemo-fabric/overview)
+2B. [NVIDIA NeMo Helix](https://docs.nvidia.com/nemo-helix/)
+2C. [NVIDIA NeMo Relay Overview](https://docs.nvidia.com/nemo/relay/latest/about-nemo-relay/overview)
 3. [An Introduction to Large Language Models: Prompt Engineering and P-Tuning | NVIDIA Technical Blog](https://developer.nvidia.com/blog/an-introduction-to-large-language-models-prompt-engineering-and-p-tuning/)
 4. [Building Multimodal AI RAG With LlamaIndex, NVIDIA NIM, and Milvus (YouTube)](https://www.youtube.com/watch?v=NaT5Eo97_I0)
 5. [Design Considerations of Advanced Agentic AI for Real-World Applications](https://medium.com/@official.indrajit.kar/design-considerations-of-advanced-agentic-ai-for-real-world-applications-c5ef317ba1e1)

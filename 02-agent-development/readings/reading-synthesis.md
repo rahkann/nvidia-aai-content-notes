@@ -1,6 +1,6 @@
 # Domain 02 — Suggested Readings Synthesis
 
-Source-by-source distilled takeaways from all 8 Suggested Readings in **Domain 02: Agent Development (15% Exam Weight)**, tagged with the exam sub-objectives (`2.1`–`2.6`) each reading informs.
+Source-by-source distilled takeaways from the Suggested Readings in **Domain 02: Agent Development (15% Exam Weight)**, tagged with the exam sub-objectives (`2.1`–`2.6`) each reading informs.
 
 ---
 
@@ -25,6 +25,67 @@ Source-by-source distilled takeaways from all 8 Suggested Readings in **Domain 0
 2. **Declarative YAML Configuration**: Separates prompts, model routing, tool bindings, and policies from Python code—enabling rapid experimentation and reproducible deployments.
 3. **Standardized Tool & Agent Interop (`2.3`)**: Bidirectional **MCP (Model Context Protocol)** support (consume external MCP tools *or* expose workflows as an MCP server) plus **A2A** for multi-agent handoffs.
 4. **Built-in Profiling & Evaluation (`2.6`)**: Tracks per-step latency, token usage, and tool bottlenecks; includes automated evaluation harnesses (*FreshQA*, *Deep Research Bench*) and native observability exporters (**LangSmith**, **Arize Phoenix**, **Weave**, **Langfuse**).
+
+---
+
+## Reading 2A: NVIDIA NeMo Fabric Overview
+- **Source:** [NVIDIA Docs — NeMo Fabric Overview](https://docs.nvidia.com/nemo/fabric/latest/about-nemo-fabric/overview)
+- **Maps to Objectives:** `2.1`, `2.3`, `2.5`, `2.6`
+
+### Key Architectural Takeaways
+1. **Universal Agent Integration (`2.1`, `2.3`)**: NeMo Fabric gives applications a consistent interface for configuring and running agent harnesses through a Python SDK backed by a Rust core.
+2. **Harness Adapters**: Adapters translate harness-specific behavior while the application reuse remains consistent. Supported configuration includes models, tools, skills, MCP servers, subagents, and runtime settings.
+3. **Validate Before Execution**: Fabric checks configuration compatibility before starting a selected harness, helping prevent known configuration mismatches at runtime.
+4. **Normalized Outcomes (`2.5`, `2.6`)**: Applications receive standardized results, errors, available artifacts, lifecycle events, and telemetry references even when different harnesses produced them.
+5. **Application-Owned Operations**: Scheduling, retries, scoring, and recovery remain the application's responsibility; Fabric provides the execution and integration layer rather than replacing the application infrastructure.
+
+### Relatable Mental Model
+- **Fabric** is the universal control panel: the application chooses the model, tools, skills, harness, and runtime configuration.
+- **Adapter** is the translator: it connects a standard Fabric contract to a specific agent framework.
+- **Outcome** is a standardized report: different harnesses produce comparable results, artifacts, and execution evidence.
+
+---
+
+## Reading 2B: NVIDIA NeMo Helix Overview
+- **Source:** [NVIDIA Docs — NeMo Helix](https://docs.nvidia.com/nemo-helix/)
+- **Maps to Objectives:** `2.1`, `2.4`, `2.5`, `2.6`
+
+### Key Architectural Takeaways
+1. **Production Agent Control Plane (`2.6`)**: Helix improves and hardens agents after deployment by evaluating behavior, testing changes, measuring outcomes, observing traces, and repeating the improvement loop.
+2. **Observe and Diagnose (`2.5`)**: Production traces expose model calls, tool use, cost, latency, sessions, failures, and execution paths. Compass summarizes failures and their causes.
+3. **Evaluate Candidates**: Helix uses benchmarks and repeatable evaluations—including deterministic, agentic, RAG, and LLM-as-a-judge metrics—to detect regressions before shipping changes.
+4. **Improve Quality and Efficiency (`2.1`)**: Prompt optimization, hyperparameter search, model routing, and fine-tuning techniques such as LoRA, SFT, DPO, and GRPO can improve accuracy, latency, or cost.
+5. **Safety and Governance (`2.4`)**: Guardrails, jailbreak detection, PII redaction, red-team testing, sandboxing, authentication, secrets management, and workspace governance limit unsafe or uncontrolled behavior.
+6. **Data and Evaluation Loop**: Eval Author turns observed failures into evaluation tasks, while data-generation and anonymization capabilities create usable test data without unnecessarily exposing sensitive information.
+7. **Flexible Surfaces**: Helix is available through a CLI, Python SDK, REST APIs, NeMo Studio, and coding-agent skills, and can run locally or on Kubernetes.
+
+### Relatable Mental Model
+- **Helix** is the agent operations and improvement system: it monitors production behavior, diagnoses failures, tests candidates, applies improvements, and verifies safety.
+- The loop is: **observe → evaluate → improve → deploy → monitor**.
+
+---
+
+## Reading 2C: NVIDIA NeMo Relay Overview
+- **Source:** [NVIDIA Docs — NeMo Relay Overview](https://docs.nvidia.com/nemo/relay/latest/about-nemo-relay/overview)
+- **Maps to Objectives:** `2.3`, `2.4`, `2.5`, `2.6`
+
+### Key Architectural Takeaways
+1. **Runtime Contract (`2.3`, `2.5`)**: Relay standardizes lifecycle events across agent frameworks, applications, model calls, tool calls, subagents, and framework-specific operations.
+2. **Scopes and Parent-Child Relationships**: Runs, turns, calls, tools, and subagents use scoped execution with clear relationships, automatic cleanup, request isolation, and predictable telemetry.
+3. **Lifecycle Events and Marks (`2.5`)**: Relay captures canonical events for starts, completions, and failures. Marks record point-in-time events such as skill loads or prompt compaction without artificial start/end durations.
+4. **Managed Execution (`2.4`)**: Middleware can observe or control model and tool calls by blocking, sanitizing, transforming, routing, retrying, or replacing execution.
+5. **Plugins and Exporters**: Reusable plugins can provide guardrails, adaptive behavior, observability, and exporters. The same event stream can be written as ATOF JSONL, ATIF trajectories, OpenTelemetry, or OpenInference.
+6. **Integration Without Replacement**: Relay can use a CLI sidecar, SDK instrumentation, framework hooks, provider gateway, or plugin; it does not replace the agent framework or observability backend.
+7. **Language Parity**: Rust is the source of truth, while Python and Node.js bindings expose the same core model for application use. Public behavior must remain consistent across bindings.
+
+### Relatable Mental Model
+- **Relay** is the agent runtime's traffic and control system: it identifies each stage of work, records the journey, and applies middleware checkpoints.
+- **Scope** identifies the work unit, **event** records what happened, and **middleware/plugin** determines what Relay should do.
+
+### NeMo Stack Relationship
+- **NeMo Fabric** runs and integrates agent harnesses.
+- **NeMo Relay** observes and controls runtime activity.
+- **NeMo Helix** evaluates, improves, secures, and governs production agents.
 
 ---
 
