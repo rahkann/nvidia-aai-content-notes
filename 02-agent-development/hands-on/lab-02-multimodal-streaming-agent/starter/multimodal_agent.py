@@ -72,7 +72,20 @@ class MultimodalDescriberPipeline:
         - anything else -> raise ValueError(f"Unsupported modality: {asset.kind}")
         Return the list of `IndexedChunk(asset_id=..., modality=asset.kind, normalized_text=...)`.
         """
-        raise NotImplementedError("Implement MultimodalDescriberPipeline.ingest")
+        chunks: list[IndexedChunk] = []
+        for asset in assets:
+            if asset.kind == "text":
+                normalized_text = asset.payload
+            elif asset.kind == "chart":
+                normalized_text = deplot_chart_to_table(asset.payload)
+            elif asset.kind == "image":
+                normalized_text = vlm_describe_image(asset.payload)
+            elif asset.kind == "audio":
+                normalized_text = riva_asr_transcribe(asset.payload)
+            else:
+                raise ValueError(f"Unsupported modality: {asset.kind}")
+            chunks.append(IndexedChunk(asset_id=asset.asset_id, modality=asset.kind, normalized_text=normalized_text))
+        return chunks
 
 
 class StreamingConversationAgent:
@@ -117,7 +130,61 @@ class StreamingConversationAgent:
            - In live NIM mode: call `self.client.chat.completions.create(..., stream=True)` and yield each delta token.
         6. Finally yield `StreamEvent("done", {"trace_id": trace_id, "ttft_ms": ttft_ms, "modalities_used": modalities_used})`.
         """
-        raise NotImplementedError("Implement StreamingConversationAgent.stream_turn")
+        missing = [s for s in required_slots if not slots.get(s)]
+        if missing:
+            yield StreamEvent(
+                "interrupt",
+                {
+                    "missing_slots": missing,
+                    "prompt": f"Before I proceed, please provide: {', '.join(missing)}.",
+                },
+            )
+            return
+
+        trace_id = f"tr_{uuid.uuid4().hex[:8]}"
+        t0 = time.perf_counter()
+        yield StreamEvent("status", {"message": "Retrieving multimodal context..."})
+
+        modalities_used = sorted({c.modality for c in self.chunks})
+        context_block = "\n".join(c.normalized_text for c in self.chunks)
+        ttft_ms: float | None = None
+
+        if self.demo:
+            answer = (
+                f"Report for {slots.get('quarter', 'requested period')}: "
+                f"Combined {len(self.chunks)} multimodal sources ({', '.join(modalities_used)}). "
+                f"Key evidence: {self.chunks[0].normalized_text if self.chunks else 'none'}."
+            )
+            for word in answer.split():
+                if ttft_ms is None:
+                    ttft_ms = round((time.perf_counter() - t0) * 1000, 2)
+                yield StreamEvent("token", {"text": word + " "})
+        else:
+            stream = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": "Answer concisely grounded strictly in the provided multimodal context."},
+                    {"role": "user", "content": f"Slots: {slots}\nContext:\n{context_block}\nQuestion: {user_query}"},
+                ],
+                temperature=0.1,
+                max_tokens=300,
+                stream=True,
+            )
+            for chunk in stream:
+                delta = chunk.choices[0].delta.content if chunk.choices else None
+                if delta:
+                    if ttft_ms is None:
+                        ttft_ms = round((time.perf_counter() - t0) * 1000, 2)
+                    yield StreamEvent("token", {"text": delta})
+
+        yield StreamEvent(
+            "done",
+            {
+                "trace_id": trace_id,
+                "ttft_ms": ttft_ms or 0.0,
+                "modalities_used": modalities_used,
+            },
+        )             
 
     def record_feedback(self, trace_id: str, rating: int, reason: str = "") -> FeedbackRecord:
         rec = FeedbackRecord(trace_id=trace_id, rating=rating, reason=reason)
@@ -140,4 +207,14 @@ def evaluate_trajectory(
     - `step_efficiency = min(1.0, optimal_steps / max(len(actual_tools), 1))`
     Return `{"tool_precision": round(..., 3), "tool_recall": round(..., 3), "step_efficiency": round(..., 3)}`.
     """
-    raise NotImplementedError("Implement evaluate_trajectory")
+    exp_set = set(expected_tools)
+    act_set = set(actual_tools)
+    hits = len(exp_set & act_set)
+    tool_precision = hits / len(act_set) if act_set else (1.0 if not exp_set else 0.0)
+    tool_recall = hits / len(exp_set) if exp_set else 1.0
+    step_efficiency = min(1.0, optimal_steps / max(len(actual_tools), 1))
+    return {
+        "tool_precision": round(tool_precision, 3),
+        "tool_recall": round(tool_recall, 3),
+        "step_efficiency": round(step_efficiency, 3),
+    }

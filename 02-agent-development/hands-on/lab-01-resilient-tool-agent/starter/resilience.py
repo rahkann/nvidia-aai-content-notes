@@ -66,7 +66,30 @@ class CircuitBreaker:
                set `state = OPEN`, `opened_at = clock_fn()`.
              * Re-raise the exception.
         """
-        raise NotImplementedError("Implement CircuitBreaker.call")
+        if self.state == BreakerState.OPEN:
+            if self.opened_at is None or self.clock_fn() - self.opened_at < self.recovery_timeout:
+                raise CircuitOpenError("Circuit breaker is OPEN")
+            self.state = BreakerState.HALF_OPEN
+
+        try:
+            result = fn()
+        except PermanentFault:
+            raise
+        except Exception as e:
+            if self.state == BreakerState.HALF_OPEN:
+                self.state = BreakerState.OPEN
+                self.opened_at = self.clock_fn()
+            else:
+                self.failure_count += 1
+                if self.failure_count >= self.failure_threshold:
+                    self.state = BreakerState.OPEN
+                    self.opened_at = self.clock_fn()
+            raise
+        else:
+            self.state = BreakerState.CLOSED
+            self.failure_count = 0
+            self.opened_at = None
+            return result        
 
 
 def retry_with_backoff_jitter(
@@ -86,8 +109,21 @@ def retry_with_backoff_jitter(
       `delay = rng_fn(0.0, cap)`, and call `sleep_fn(delay)`.
     - If all attempts raise `TransientFault`, re-raise the final `TransientFault`.
     """
-    raise NotImplementedError("Implement retry_with_backoff_jitter")
-
+    attempt = 0
+    while True:
+        try:
+            return fn()
+        except PermanentFault:
+            raise
+        except CircuitOpenError:
+            raise
+        except TransientFault as e:
+            if attempt >= max_retries:
+                raise
+            cap = min(max_delay, base_delay * (2 ** attempt))
+            delay = rng_fn(0.0, cap)
+            sleep_fn(delay)
+            attempt += 1
 
 class IdempotentToolExecutor:
     """Wraps side-effecting agent tools with idempotency, retry, circuit breaker, and fallback."""
@@ -114,4 +150,18 @@ class IdempotentToolExecutor:
              return `{**fb, "degraded": True}` (do NOT cache degraded fallbacks as committed!).
            - On `PermanentFault`: re-raise so caller/agent sees the permanent error explicitly.
         """
-        raise NotImplementedError("Implement IdempotentToolExecutor.execute_with_fallback")
+        if idempotency_key in self.idempotency_cache:
+            return self.idempotency_cache[idempotency_key]
+        try:
+            result = retry_with_backoff_jitter(
+                lambda: self.breaker.call(primary_fn),
+                max_retries=max_retries,
+                sleep_fn=sleep_fn,
+            )
+            self.idempotency_cache[idempotency_key] = result
+            return result
+        except (CircuitOpenError, TransientFault):
+            fb = fallback_fn()
+            return {**fb, "degraded": True}
+        except PermanentFault:
+            raise        

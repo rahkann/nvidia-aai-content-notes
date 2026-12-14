@@ -41,7 +41,9 @@ def scrub_pii(text: str) -> str:
     TODO (Objective 3.3):
     Redact email addresses -> `[REDACTED_EMAIL]` and SSNs (`DDD-DD-DDDD`) -> `[REDACTED_SSN]`.
     """
-    raise NotImplementedError("Implement scrub_pii")
+    text = re.sub(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b', '[REDACTED_EMAIL]', text)
+    text = re.sub(r'\b\d{3}-\d{2}-\d{4}\b', '[REDACTED_SSN]', text)
+    return text
 
 
 class FeedbackFlywheel:
@@ -58,7 +60,16 @@ class FeedbackFlywheel:
         Return list of dicts with PII scrubbed:
           `{"trace_id": ..., "prompt": scrub_pii(...), "chosen": scrub_pii(expected_output), "rejected": scrub_pii(agent_output)}`.
         """
-        raise NotImplementedError("Implement build_dpo_pairs")
+        dpo_pairs = []
+        for item in self.items:
+            if item.rating < 0 and item.reviewer_role == "domain_sme" and item.expected_output.strip():
+                dpo_pairs.append({
+                    "trace_id": item.trace_id,
+                    "prompt": scrub_pii(item.prompt),
+                    "chosen": scrub_pii(item.expected_output),
+                    "rejected": scrub_pii(item.agent_output),
+                })
+        return dpo_pairs
 
     def cluster_failures(self) -> list[tuple[str, int]]:
         """
@@ -66,7 +77,9 @@ class FeedbackFlywheel:
         Count `category_tag` across all items with `rating < 0` and return
         `Counter.most_common()` (descending frequency).
         """
-        raise NotImplementedError("Implement cluster_failures")
+        return Counter(
+            item.category_tag for item in self.items if item.rating < 0
+        ).most_common()
 
 
 def optimize_routing_threshold(
@@ -84,4 +97,31 @@ def optimize_routing_threshold(
     Return the best compliant dict `{"threshold": t, "accuracy": ..., "avg_latency_ms": ..., "avg_cost": ...}`
     maximizing `accuracy` (tie-break by lowest `avg_cost`), or `None` if no threshold meets SLAs.
     """
-    raise NotImplementedError("Implement optimize_routing_threshold")
+    best = None
+    for t in thresholds:
+        total_accuracy = 0.0
+        total_latency = 0.0
+        total_cost = 0.0
+        for q in queries:
+            if q.complexity >= t:
+                total_accuracy += q.accuracy_70b
+                total_latency += q.lat_70b_ms
+                total_cost += q.cost_70b
+            else:
+                total_accuracy += q.accuracy_8b
+                total_latency += q.lat_8b_ms
+                total_cost += q.cost_8b
+        n = len(queries)
+        avg_accuracy = total_accuracy / n
+        avg_latency = total_latency / n
+        avg_cost = total_cost / n
+        if avg_latency <= max_avg_latency_ms and avg_cost <= max_avg_cost:
+            candidate = {
+                "threshold": t,
+                "accuracy": avg_accuracy,
+                "avg_latency_ms": avg_latency,
+                "avg_cost": avg_cost,
+            }
+            if best is None or candidate["accuracy"] > best["accuracy"] or (candidate["accuracy"] == best["accuracy"] and candidate["avg_cost"] < best["avg_cost"]):
+                best = candidate
+    return best

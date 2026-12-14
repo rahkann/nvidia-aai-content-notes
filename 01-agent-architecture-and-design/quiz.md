@@ -1,6 +1,6 @@
 # Domain 01 — Practice Quiz: Agent Architecture and Design
 
-10 scenario-based questions styled after the **NVIDIA-Certified Professional: Agentic AI (NCP-AAI)** exam, covering Objectives `1.1`–`1.8`. Try answering each before expanding the rationale!
+23 scenario-based questions styled after the **NVIDIA-Certified Professional: Agentic AI (NCP-AAI)** exam, covering Objectives `1.1`–`1.8`. Try answering each before expanding the rationale!
 
 ---
 
@@ -170,4 +170,279 @@ A ReAct agent inserts `Current timestamp: 2026-11-24T17:40:12Z` on line 1 of its
 
 **Correct: B**  
 Prefix KV-caching matches tokens sequentially from index 0. Any dynamic token at the start of the prompt forces full prefill recomputation of the remaining 3,000 static tokens on every ReAct step. Keep static instructions and tool schemas at the prefix and append dynamic timestamps/state at the end.
+</details>
+
+---
+
+### Q11 (Objective 1.5 — Full-Stack Multi-Agent Architecture with Shared Memory & ReAct)
+An AI engineer at an aerospace flight-test organization is building a multi-agent system to coordinate experimental test campaigns. Separate specialist agents handle aerodynamic telemetry modeling, flight-safety risk assessment, and test-range asset allocation. These agents must maintain shared operational state, reason through coupled multi-step planning decisions, and produce transparent, auditable justifications for their joint recommendations. The design requires persistent memory, sequential decision-making, and structured reasoning across agents. Which implementation best meets these requirements?
+
+- A) Orchestrate NVIDIA NeMo agents via Triton Inference Server, back shared context with vector memory, apply ReAct planning for sequential reasoning, and enforce controlled, transparent reasoning with NeMo Guardrails.
+- B) Deploy stateless LLM endpoints behind an API gateway and forward concatenated prompts between agents to mimic shared state and collaborative reasoning.
+- C) Coordinate external third-party agent APIs through LangChain with an external memory store, encoding all collaborative decision logic inside fixed static prompt chains.
+- D) Fine-tune isolated LoRA-adapted NeMo models for each specialist role and execute pre-scripted action flows through TensorRT to minimize inference latency.
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: A**  
+Orchestrating **NVIDIA NeMo agents via Triton** alongside **vector memory** for persistent shared campaign state, **ReAct planning** for interdependent step-by-step tool use and reasoning, and **NeMo Guardrails** for structured, auditable reasoning satisfies every requirement cleanly.
+
+- **B (Incorrect):** Stateless endpoints passing concatenated prompts cannot reliably maintain persistent operational context across complex multi-step workflows.
+- **C (Incorrect):** Static prompt chains cannot adapt dynamically to changing flight-test conditions, and relying on external third-party APIs introduces operational reliability risks in safety-critical environments.
+- **D (Incorrect):** Pre-scripted action flows eliminate the dynamic reasoning required for evolving test scenarios and fail to provide shared inter-agent memory.
+</details>
+
+---
+
+### Q12 (Objective 1.5 — Role-Based MAS with Shared Task Planner & Centralized Policy)
+A principal AI architect at a regional rail transit authority is designing an autonomous operations platform to manage signal fault detection, train headway rebalancing, and emergency incident dispatch. Multiple intelligent agents must run concurrently, react to live telemetry streams, and coordinate on multi-step operational tasks that shift as incidents unfold. The architecture must enable flexible task delegation, safe coordination, and long-term maintainability. Which design pattern is most appropriate?
+
+- A) Implement an agent service mesh of decoupled execution units connected only through a shared communication and routing interface layer.
+- B) Construct a rule-based control engine that binds every operational workflow to predefined paths for rapid execution under anticipated conditions.
+- C) Structure the platform as a linear sequence of agent stages, where each module transforms data and hands it off along a fixed processing chain.
+- D) Use a role-based multi-agent model coordinated via a shared task planner, where agent actions are guided by centralized policy logic and live runtime context signals.
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: D**  
+Transit operations combine live telemetry, strict safety policies, and interdependent concurrent tasks. A **role-based multi-agent model** bounds each specialist's authority, while a **shared task planner** informed by **centralized policy logic and runtime context signals** enables safe, adaptive coordination across concurrent agents.
+
+- **A (Incorrect):** Decoupled execution units with only a shared routing/communication layer lack the unified planning and centralized policy enforcement required to coordinate interdependent transit decisions safely.
+- **B (Incorrect):** Predefined rule-based pathways cannot adapt flexibly to unexpected, real-time operational disruptions.
+- **C (Incorrect):** A fixed sequential chain is too rigid to dynamically reassign tasks or reroute workflows as incident conditions change.
+</details>
+
+---
+
+### Q13 (Objective 1.6 — Autonomous Agents vs. Predefined Workflows)
+A cloud infrastructure engineering team is deciding between a predefined workflow engine and an autonomous agent to handle complex enterprise incident triage and remediation. What fundamentally distinguishes an autonomous agent from a predefined workflow in this setting?
+
+- A) Autonomous agents optimize strictly for low-latency execution over fixed input-output mappings, whereas predefined workflows achieve goal alignment via adaptive reasoning and memory.
+- B) Predefined workflows execute deterministic task sequences with conditional branching, whereas autonomous agents dynamically adjust their decisions based on goals, context, and environment feedback.
+- C) Predefined workflows are built for parallel, distributed execution across services, whereas autonomous agents are inherently serialized and solve problems in isolation.
+- D) Both rely on identical generalized execution loops without workload-specific architectural optimization.
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: B**  
+A **predefined workflow** follows deterministic task sequencing with explicit conditional branches along known paths, whereas an **autonomous agent** dynamically adapts its plan and tool choices in response to goals, evolving context, and feedback from the environment.
+
+- **A (Incorrect):** This inverts the two paradigms — agents perform adaptive reasoning with memory, while workflows follow predetermined mappings.
+- **C (Incorrect):** Neither claim is generally true — workflows can be sequential or parallel, and agents can run concurrently and collaborate.
+- **D (Incorrect):** This ignores the core architectural distinction between deterministic orchestration and goal-driven autonomy.
+</details>
+
+---
+
+### Q14 (Objective 1.4 — Hybrid Memory for Multi-Turn & Cross-Session Context)
+An AI engineer at a B2B cloud SaaS provider is building a technical account assistant that conducts multi-turn troubleshooting sessions while remembering each enterprise customer's environment preferences, prior support inquiries, and unresolved escalations across separate visits. Which memory strategy is most effective for retaining context and delivering coherent real-time responses?
+
+- A) Maintain only a sliding window of the most recent conversation tokens in memory to track the last few turns.
+- B) Periodically retrain the underlying LLM on archived support transcripts to bake long-term customer context into the weights.
+- C) Deploy a hybrid memory architecture combining vector-based semantic search with key-value storage to fetch relevant past interactions and structured customer state.
+- D) Expand the LLM's maximum context window so every customer's entire historical log is injected on every turn.
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: C**  
+A **hybrid memory architecture** pairs low-latency **key-value storage** (for structured account preferences, configuration facts, and open ticket IDs) with **vector-based semantic search** (to retrieve relevant historical troubleshooting interactions across sessions in real time).
+
+- **A (Incorrect):** A sliding token window discards older turns and provides no persistence across separate sessions.
+- **B (Incorrect):** Periodic retraining captures broad aggregate patterns rather than real-time, per-customer session history.
+- **D (Incorrect):** Passing full interaction histories into an oversized context window drives up latency and cost as logs grow and still does not provide structured cross-session persistence.
+</details>
+
+---
+
+### Q15 (Objective 1.3 — Event-Driven Distributed Broker Clusters Across GPU Nodes)
+An engineering team is deploying a distributed telecommunications network-operations multi-agent system across a cluster of NVIDIA GPU nodes. Which inter-agent message routing pattern delivers the strongest balance of fault tolerance, scalability, and low-latency performance?
+
+- A) Polling-based message queues backed by a relational database
+- B) Direct point-to-point TCP connections linking every pair of agents
+- C) Event-driven message routing backed by distributed broker clusters
+- D) A single centralized message broker using topic-based routing
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: C**  
+**Event-driven message routing with distributed broker clusters** supports topic partitioning, replication, and backpressure across GPU nodes while avoiding both a single point of failure and an $O(n^2)$ connection mesh.
+
+- **A (Incorrect):** Database polling introduces unnecessary latency and heavy read contention, making it poorly suited for real-time inter-agent communication.
+- **B (Incorrect):** Full-mesh direct TCP links scale as $O(n^2)$ and complicate failure recovery as nodes join or leave.
+- **D (Incorrect):** A single centralized broker becomes both a throughput bottleneck and a single point of failure as agent traffic scales across GPU nodes.
+</details>
+
+---
+
+### Q16 (Objective 1.6 — Graph-Based Workflow Orchestration with Conditional Branches)
+A pharmaceutical R&D team is designing an agentic clinical-trial review pipeline where document extraction, cross-study verification, and regulatory checks must execute in both sequential stages and parallel fan-out branches depending on intermediate findings. Which orchestration pattern provides the highest flexibility?
+
+- A) Graph-based workflow orchestration supporting conditional branching
+- B) Linear pipeline orchestration executing a fixed sequence of steps
+- C) Purely reactive event-driven orchestration firing independent tasks in series or parallel
+- D) A generic, workload-agnostic execution pattern without specialized orchestration
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: A**  
+**Graph-based workflow orchestration with conditional branches** cleanly models sequential dependencies, parallel fan-out/fan-in, and dynamic conditional routing while keeping specialist nodes modular and observable.
+
+- **B (Incorrect):** Fixed linear pipelines cannot express parallel branches or dynamic conditional rerouting without brittle workarounds.
+- **C (Incorrect):** Purely reactive event-driven triggers lack an explicit state/dependency graph needed to coordinate interdependent multi-stage outcomes.
+- **D (Incorrect):** Not a concrete orchestration pattern for complex workflows.
+</details>
+
+---
+
+### Q17 (Objective 1.2 — ReAct Execution Sequence)
+An autonomous supply-chain disruption agent built on the ReAct (Reasoning and Acting) paradigm must investigate a delayed shipment by querying multiple external carrier and warehouse APIs before recommending a rerouting plan. Which sequence accurately represents its execution loop?
+
+- A) `Thought --> Answer --> Action --> Observation`
+- B) `Action --> Thought --> Observation --> Action --> Thought --> Observation --> Answer`
+- C) `Observation --> Thought --> Action --> Observation --> Thought --> Action --> Answer`
+- D) `Thought --> Action --> Observation --> Thought --> Action --> Observation --> Answer`
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: D**  
+The **ReAct** loop iteratively alternates **`Thought → Action → Observation`** across as many tool calls as needed before synthesizing the final **`Answer`**.
+
+- **A (Incorrect):** Emitting `Answer` before `Action` and `Observation` produces an ungrounded conclusion before external evidence is fetched.
+- **B (Incorrect):** Executing `Action` prior to `Thought` breaks the reason-before-act principle.
+- **C (Incorrect):** Starting with `Observation` is invalid because an observation is the result returned by a preceding action.
+</details>
+
+---
+
+### Q18 (Objective 1.4 — Hybrid Short-Term + Vector Long-Term Memory)
+An enterprise IT service-desk agent must preserve live turn-by-turn dialogue context during active troubleshooting while also recalling relevant past tickets and resolutions for the same employee over several months. Which memory architecture is MOST effective for this agentic workflow?
+
+- A) Rely primarily on the base LLM's context window to hold all historical conversations with minimal external storage.
+- B) Build a hybrid memory layer combining short-term working memory for immediate turn context with a vector database for long-term semantic retrieval.
+- C) Inject a static prompt template containing fixed global context into every interaction across sessions.
+- D) Persist all user conversations in a basic key-value store, relying on exact key lookups to organize and retrieve relevant historical context.
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: B**  
+A **hybrid memory layer** uses **short-term working memory** for fast access to the current conversation and a **vector database** to semantically retrieve relevant historical interactions across long time horizons.
+
+- **A (Incorrect):** Model context windows are bounded in size and do not persist natively across separate user sessions.
+- **C (Incorrect):** Static prompt templates cannot capture or adapt to user-specific historical context.
+- **D (Incorrect):** Basic key-value stores only support exact key lookups and lack semantic similarity search over past interactions.
+</details>
+
+---
+
+### Q19 (Objective 1.5 — Modular Asynchronous MAS for Real-Time Threat Hunting)
+A lead AI architect at a global cybersecurity operations center (SOC) is building a real-time multi-agent threat-hunting system. Distinct specialist agents must continuously inspect network telemetry across endpoints, correlate evolving attack patterns over time, share persistent investigative context, and escalate confirmed anomalies to human SOC analysts. Which architectural design best enables specialist roles, shared memory, and resilient coordination in a rapidly shifting threat landscape?
+
+- A) Build a modular multi-agent system in which specialized agents collaborate asynchronously via shared memory and structured messaging.
+- B) Build a multi-agent system in which all agents collaborate strictly synchronously via shared memory and structured messaging.
+- C) Deploy a centralized rule-based engine that evaluates telemetry against static threat signatures and triggers alerts when fixed thresholds are crossed.
+- D) Design an agentic pipeline where each agent processes an isolated telemetry shard with zero inter-agent communication to minimize complexity and latency.
+- E) Deploy a monolithic LLM agent that executes all detection, correlation, and escalation duties inside a single unified loop without modular roles.
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: A**  
+Real-time threat hunting requires specialized agents (telemetry monitors, correlation analysts, context curators, escalation handlers) collaborating **asynchronously** through **shared memory and structured messaging**, ensuring a heavy analytical branch never stalls real-time ingestion and detection.
+
+- **B (Incorrect):** Synchronous coordination forces agents to block on one another, introducing unacceptable latency bottlenecks under real-time telemetry load.
+- **C (Incorrect):** Static signature rules cannot adapt to novel, multi-stage attack behaviors or evolving cross-endpoint context.
+- **D (Incorrect):** Isolated agents cannot correlate suspicious signals across endpoints and time windows.
+- **E (Incorrect):** A monolithic single-loop agent creates a scaling bottleneck and single point of failure while preventing independent optimization of specialist tasks.
+</details>
+
+---
+
+### Q20 (Objective 1.4 — Modular Memory on NVIDIA NeMo Framework for Regulatory Auditing)
+At a multinational life-sciences enterprise, an AI architect is designing a multi-agent regulatory affairs and audit assistant. The platform must manage short-term conversational state for multi-turn reviews alongside long-term memory for persistent SOPs, regulatory precedents, and reviewer preferences, supporting cross-session recall and adaptation on NVIDIA's software stack. Which architecture best fits these requirements?
+
+- A) Build on NVIDIA NeMo Framework with modular memory management—combining conversational state tracking, knowledge graphs, and vector store retrieval—paired with LoRA-tuned models for ongoing response adaptation.
+- B) Use RAPIDS cuDF to stream multi-turn audit transcripts into GPU-resident DataFrames, relying on DataFrame operations to recall and reason over historical interactions.
+- C) Use TensorRT exclusively to compile all institutional knowledge and prior interactions into static model weights, enabling stateless inference with no external memory dependencies.
+- D) Use NVIDIA Triton Inference Server's dynamic batching to cache session state between requests while relying solely on Redis for long-term memory without semantic retrieval.
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: A**  
+**NVIDIA NeMo Framework with modular memory management** (conversational state tracking + knowledge graphs + vector retrieval) combined with **LoRA-tuned models** cleanly separates live dialogue state, structured/semantic institutional recall, and domain adaptation.
+
+- **B (Incorrect):** RAPIDS cuDF is a GPU-accelerated DataFrame library for tabular analytics, not a conversational memory or semantic retrieval engine.
+- **C (Incorrect):** Compiled TensorRT weights are static at inference time and cannot dynamically retain or update per-user context across sessions.
+- **D (Incorrect):** Triton dynamic batching groups requests to maximize GPU throughput rather than managing conversational state, and Redis alone omits semantic retrieval and knowledge-graph reasoning.
+</details>
+
+---
+
+### Q21 (Objective 1.5 & 1.6 — Expert System Delegation & Retrieval-Based Orchestration)
+An enterprise engineering team is building a procurement and contract-analysis agentic workflow that must query live supplier records from external systems while delegating legal, pricing, and risk reviews to domain-specialist modules. Which two orchestration approaches are MOST suitable? **(Choose two.)**
+
+- A) Agentic orchestration with specialized expert system delegation
+- B) Prompt chaining used as the primary mechanism for distributed state management
+- C) Manual human-driven workflow coordination without automation
+- D) Retrieval-based orchestration for accessing external enterprise data
+- E) Static rule-based routing along fixed, predefined pathways
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: A, D**  
+**Agentic orchestration with specialized expert system delegation (A)** routes domain-specific subtasks to the right specialist cleanly, while **retrieval-based orchestration (D)** grounds decisions in live external supplier and contract data.
+
+- **B (Incorrect):** Prompt chaining links sequential prompts together but does not provide robust state management or adaptive multi-agent delegation.
+- **C (Incorrect):** Manual coordination cannot scale for production enterprise workflows.
+- **E (Incorrect):** Static rule-based routes fail when encountering novel contract structures or ambiguous requests.
+</details>
+
+---
+
+### Q22 (Objective 1.5 — Sequential Pipeline & Hierarchical Crew Coordination)
+A cybersecurity engineering team is implementing a multi-agent remediation crew composed of three specialized roles: a Threat Intelligence Investigator, a Patch Author, and a Verification Auditor. Which two coordination patterns are MOST effective for orchestrating this crew? **(Choose two.)**
+
+- A) Sequential pipeline coordination with crew-based structured handoffs
+- B) Peer-to-peer coordination relying on distributed consensus voting
+- C) Randomized task assignment optimized purely for load balancing
+- D) Hierarchical coordination with crew-based task delegation
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: A, D**  
+A Threat Intelligence Investigator → Patch Author → Verification Auditor crew maps cleanly to **sequential pipeline coordination with structured handoffs (A)** and **hierarchical crew-based task delegation (D)**, keeping specialist boundaries, dependencies, and review gates explicit.
+
+- **B (Incorrect):** Peer-to-peer consensus introduces unnecessary coordination overhead when roles have clear boundaries and ordered dependencies.
+- **C (Incorrect):** Random task distribution undermines role specialization by sending tasks to unqualified agents.
+</details>
+
+---
+
+### Q23 (Objective 1.5 — Core Benefit of Role Specialization in Multi-Agent Systems)
+A product-engineering platform uses a multi-agent system with dedicated specialist agents for requirements analysis, architecture drafting, and compliance verification. Which statement accurately describes the core advantage of this design?
+
+- A) Every agent executes identical tasks, simplifying infrastructure deployment.
+- B) Role specialization eliminates the need for any orchestration layer.
+- C) Individual agents can focus on distinct responsibilities and collaborate effectively across the workflow.
+- D) Dividing work among specialized agents guarantees 100% output accuracy.
+
+<details>
+<summary>Answer & Rationale</summary>
+
+**Correct: C**  
+Role specialization allows **each agent to focus on a well-defined responsibility and collaborate effectively** with other specialists inside a modular, maintainable system.
+
+- **A (Incorrect):** Specialized agents perform distinct domain roles rather than identical work.
+- **B (Incorrect):** Multi-agent systems still require orchestration to manage sequencing, handoffs, and state.
+- **D (Incorrect):** No AI architecture can guarantee perfect accuracy.
 </details>
